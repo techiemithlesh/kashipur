@@ -112,7 +112,7 @@ export default function UserCardList({ userType }) {
             <td className="px-3 py-2 border">{item.roleName}</td>
             <td className="px-3 py-2 border space-x-2">
 
-              {userInfo?.roleDtls?.some(role => [1, 2, 5].includes(role?.id)) && (
+              {userInfo?.roleDtls?.some(role => [1, 2, 6].includes(role?.id)) && (
                 <div className="flex items-center space-x-2">
                   {!item?.lockStatus && (
                     <>
