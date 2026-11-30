@@ -13,9 +13,23 @@ run_artisan() {
     fi
 }
 
-# Upload folders live on volumes that may predate a new folder; public/* symlinks point here.
+# Upload folders live on bind mounts (/data/swm/public, /data/swm/private) that hide the folders
+# created in the image, so public/* symlinks would dangle and uploads fail. Recreate them here.
 if [ "$(id -u)" = "0" ]; then
-    mkdir -p storage/app/public storage/app/private
+    for dir in user/img user/signature driver/img Uploads/UlbOfficers documents/Uploads/UlbNotice UlbLog; do
+        mkdir -p "storage/app/public/$dir"
+    done
+    # Deactivation documents are private: public/Uploads/<name> must resolve into the private mount.
+    for name in SwmDeactivation SwmTranDeactivation; do
+        private_dir="storage/app/private/Uploads/$name"
+        link="storage/app/public/Uploads/$name"
+        mkdir -p "$private_dir"
+        if [ -d "$link" ] && [ ! -L "$link" ]; then
+            # Files uploaded before this fix landed in the public mount; move them, never overwrite.
+            cp -a -n "$link/." "$private_dir/" && rm -rf "$link"
+        fi
+        [ -L "$link" ] || ln -s "../../private/Uploads/$name" "$link"
+    done
     chown -R www-data:www-data storage/app/public storage/app/private
     find storage/app/public storage/app/private -type d -exec chmod 2775 {} +
     find storage/app/public storage/app/private -type f -exec chmod 0664 {} +
