@@ -42,7 +42,7 @@ class ConsumerImportBll
                 'wardNumber' => ['required', 'integer', 'min:1'],
                 'ownerName' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string', 'max:200'],
-                'mobileNo' => ['nullable', 'digits:10'],
+                // 'mobileNo' => ['nullable', 'digits:10'],
                 'latitude' => ['nullable', 'numeric', 'between:-90,90'],
                 'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             ]);
