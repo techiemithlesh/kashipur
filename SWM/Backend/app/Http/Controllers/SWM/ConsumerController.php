@@ -543,7 +543,7 @@ class ConsumerController extends Controller
         }catch(CustomException $e){
             return responseMsg(false,$e->getMessage(),"");
         }catch(Exception $e){
-            return responseMsg(false,"Server Error","");
+            return responseMsg(false,"Server Error",$e);
         }
     }
 

@@ -1202,7 +1202,12 @@ class ReportController extends Controller
                         "consumers.latitude",
                         "consumers.longitude")
                     ->where("consumers.lock_status",false)
+                    // Only consumers that can be plotted on the map; loading all consumers as
+                    // Eloquent models exhausted PHP memory (500) on large ULBs.
+                    ->whereRaw("NULLIF(TRIM(CAST(consumers.latitude AS TEXT)),'') IS NOT NULL")
+                    ->whereRaw("NULLIF(TRIM(CAST(consumers.longitude AS TEXT)),'') IS NOT NULL")
                     ->orderBy("consumers.id","ASC")
+                    ->toBase()
                     ->get();
             return responseMsg(true,"Consumer Visited Log",$log);
         }catch (CustomException $e) {

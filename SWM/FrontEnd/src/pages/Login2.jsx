@@ -13,6 +13,7 @@ import {
 } from "../utils/validation";
 import { AiFillEye, AiFillEyeInvisible } from "react-icons/ai";
 import axios from "axios";
+import { getLandingPath } from "../utils/permission";
 import OtpModal from "../components/specific/OtpModel";
 
 const Login2 = () => {
@@ -81,7 +82,7 @@ const Login2 = () => {
           position: "top-right",
         });
 
-        navigate("/dashboard");
+        navigate(getLandingPath());
       }
     } catch (error) {
       toast.error("Login Failed!");

@@ -4,6 +4,7 @@ import * as Fa6Icons from "react-icons/fa6";
 import * as GiCash from "react-icons/gi";
 import { hostInfo } from "../utils/common";
 import RecursiveMenu from "../components/specific/RecursiveMenu";
+import { normalizeMenuIcon } from "../utils/menuIcon";
 
 const iconLibraries = {
   Fa: FaIcons,
@@ -11,7 +12,8 @@ const iconLibraries = {
   Gi: GiCash,
 };
 
-const getAnyIcon = (iconName) => {
+const getAnyIcon = (rawIconName) => {
+  const iconName = normalizeMenuIcon(rawIconName);
   if (!iconName) return <FaIcons.FaCogs />;
   const prefix = iconName.slice(0, 2);
   const lib = iconLibraries[prefix];

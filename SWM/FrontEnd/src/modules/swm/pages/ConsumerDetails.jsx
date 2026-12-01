@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getToken } from "../../../utils/auth";
 import {
-  FaCommentDollar,
+  FaRupeeSign,
   FaEdit,
   FaEye,
   FaFile,
@@ -71,7 +71,7 @@ function ConsumerDetails() {
       onClick: () => {
         setIsDemandViewPayModal(true);
       },
-      icon: <FaCommentDollar />,
+      icon: <FaRupeeSign />,
       show: appData?.userPermission?.canTakePayment ?? false,
     },
     {

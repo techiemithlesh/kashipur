@@ -10,7 +10,8 @@ import { LoadingProvider } from "./contexts/LoadingContext";
 import LoadingOverlay from "./components/common/LoadingOverlay";
 import UserRoutes from "./modules/user/userRoutes";
 import SettingRoutes from "./modules/settings";
-import Dashboard from "./pages/Dashboard";
+import MenuPermissionRoute from "./components/common/MenuPermissionRoute";
+import { DASHBOARD_MENU_URLS, GRIEVANCE_MENU_URLS, PROFILE_PATH } from "./utils/permission";
 import { MenuProvider } from "./components/common/MenuContext";
 import AccountsRoute from "./modules/accounts/AccountsRoute";
 import SWMRoute from "./modules/swm/index";
@@ -51,7 +52,7 @@ function App() {
             <Route path="/tc-list" element={<TcInfo />} />
             <Route path="/about-swm" element={<AboutSWM />} />
             <Route path="/grievance" element={<Grievance />} />
-            <Route path="/grievance/manage" element={<ProtectedRoute><GrievanceManagement /></ProtectedRoute>} />
+            <Route path="/grievance/manage" element={<MenuPermissionRoute urls={GRIEVANCE_MENU_URLS}><GrievanceManagement /></MenuPermissionRoute>} />
             <Route path="/login" element={<Login />} />
             <Route path="/user/*" element={<UserRoutes />} />
             <Route path="/settings/*" element={<SettingRoutes />} />
@@ -62,17 +63,17 @@ function App() {
             <Route
               path="/dashboard"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <MenuPermissionRoute urls={DASHBOARD_MENU_URLS} fallback={PROFILE_PATH}>
+                  <WasteDashboard />
+                </MenuPermissionRoute>
               }
             />
             <Route
               path="/reporting/dashboard"
               element={
-                <ProtectedRoute>
+                <MenuPermissionRoute urls={DASHBOARD_MENU_URLS} fallback={PROFILE_PATH}>
                   <WasteDashboard />
-                </ProtectedRoute>
+                </MenuPermissionRoute>
               }
             />
 

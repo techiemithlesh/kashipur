@@ -42,6 +42,10 @@ export const grievanceSubmitApi = `${BASE_URL}/api/grievance/submit`;
 export const grievanceTrackApi = `${BASE_URL}/api/grievance/track`;
 export const grievanceStaffListApi = `${BASE_URL}/api/grievance/staff-list`;
 export const grievanceCloseApi = `${BASE_URL}/api/grievance/close`;
+export const grievanceAssignableStaffApi = `${BASE_URL}/api/grievance/assignable-staff`;
+export const grievanceAssignApi = `${BASE_URL}/api/grievance/assign`;
+export const grievanceUpdateStatusApi = `${BASE_URL}/api/grievance/update-status`;
+export const grievanceHistoryApi = `${BASE_URL}/api/grievance/history`;
 
 /**
  * ==============setting [WF]======================
@@ -162,6 +166,10 @@ export const appliedSafApi = `${BASE_URL}/api/dashboard/property/applied-saf`;
 export const swmDemandCollectionDueApi = `${BASE_URL}/api/dashboard/swm/demand-collection-due`;
 export const swmMonthlyCollectionApi = `${BASE_URL}/api/dashboard/swm/monthly-collection`;
 export const swmRfIdMapNotMapApi = `${BASE_URL}/api/dashboard/swm/rfidmap-not-map`;
+export const dashboardAccessApi = `${BASE_URL}/api/dashboard/access`;
+export const dashboardOverviewApi = `${BASE_URL}/api/dashboard/swm/overview`;
+export const dashboardWardPerformanceApi = `${BASE_URL}/api/dashboard/swm/ward-performance`;
+export const dashboardTeamPerformanceApi = `${BASE_URL}/api/dashboard/swm/team-performance`;
 
 //swm master
 export const swmCategoryListApi = `${BASE_URL}/api/swm/master/category-list`;

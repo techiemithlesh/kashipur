@@ -55,6 +55,10 @@ Route::middleware(['auth:sanctum',"expireBearerToken","setUlb"])->group(function
     Route::controller(GrievanceController::class)->prefix('grievance')->group(function () {
         Route::post('staff-list', 'staffList');
         Route::post('close', 'close');
+        Route::post('assignable-staff', 'assignableStaff');
+        Route::post('assign', 'assign');
+        Route::post('update-status', 'updateStatus');
+        Route::post('history', 'history');
     });
 
     Route::match(["get","post"],"switch/ulb",function(){

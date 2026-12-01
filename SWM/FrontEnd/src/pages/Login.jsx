@@ -17,6 +17,7 @@ import {
 } from "../utils/validation";
 import { AiFillEye, AiFillEyeInvisible } from "react-icons/ai";
 import axios from "axios";
+import { getLandingPath } from "../utils/permission";
 import OtpModal from "../components/specific/OtpModel";
 import { heartBeatApi, loginApi } from "../api/endpoints";
 import { useLoading } from "../contexts/LoadingContext";
@@ -61,7 +62,7 @@ const Login = () => {
       if (!data?.status || !data?.authenticated) {
         clearAuth();
       } else {
-        navigate("/dashboard");
+        navigate(getLandingPath());
       }
     } catch (error) {
       console.error("Error during heartbeat:", error);
@@ -141,7 +142,7 @@ const Login = () => {
             position: "top-right",
           });
 
-          navigate("/dashboard");
+          navigate(getLandingPath());
         } else if (
           response.data &&
           response.data.status !== true &&

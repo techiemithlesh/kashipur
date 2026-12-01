@@ -10,6 +10,7 @@ import toast from "react-hot-toast";
 import * as FaIcons from "react-icons/fa";
 import * as Fa6Icons from "react-icons/fa6";
 import * as GiCash from "react-icons/gi";
+import { normalizeMenuIcon } from "../../../utils/menuIcon";
 import PermissionWrapper from "../../../components/common/PermissionWrapper";
 
 const iconLibraries = {
@@ -19,7 +20,8 @@ const iconLibraries = {
   // Add more mappings as needed
 };
 
-const getAnyIcon = (iconName) => {
+const getAnyIcon = (rawIconName) => {
+  const iconName = normalizeMenuIcon(rawIconName);
   if (!iconName) return <FaIcons.FaCogs />;
   const prefix = iconName.slice(0, 2);
   const lib = iconLibraries[prefix];
