@@ -72,9 +72,11 @@ const Header = ({ ulbData }) => {
                 {ulbData?.ulbName}
               </h1>
               <div className={`transition-all duration-500 overflow-hidden ${
-                isScrolled ? "max-h-0 opacity-0" : "max-h-10 opacity-100"
+                isScrolled ? "max-h-0 opacity-0" : "max-h-16 opacity-100"
               }`}>
-                <p className="text-[10px] md:text-sm text-gray-600 font-medium">
+                <p className={`text-[11px] md:text-sm font-medium leading-snug ${
+                  isScrolled ? "text-gray-600" : "text-slate-200"
+                }`}>
                   {ulbData?.hindiUlbName}
                 </p>
               </div>

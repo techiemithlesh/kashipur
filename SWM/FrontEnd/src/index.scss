@@ -261,7 +261,13 @@ $blue-400: #60a5fa;
     box-shadow: 0 4px 18px rgba(15, 35, 50, 0.14);
   }
 
-  .swm-brand-logo { object-fit: cover; border: 2px solid rgba(255,255,255,.75); }
+  /* White backing so dark / black logos stay visible on the dark header */
+  .swm-brand-logo {
+    object-fit: contain;
+    background: #ffffff;
+    padding: 3px;
+    border: 2px solid rgba(255,255,255,.75);
+  }
 
   .swm-menu-toggle {
     display: grid;
