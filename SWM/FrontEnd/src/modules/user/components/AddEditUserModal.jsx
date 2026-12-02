@@ -15,6 +15,7 @@ import { FaTimes } from "react-icons/fa";
 import FileUpload from "../../../components/common/FileUpload";
 import Select from "react-select";
 import toast from "react-hot-toast";
+import { SUPER_ADMIN_ROLE_ID } from "../../../utils/permission";
 
 function AddEditUserModal({ user, onClose, onSuccess }) {
   const token = getToken();
@@ -48,11 +49,16 @@ function AddEditUserModal({ user, onClose, onSuccess }) {
   const [userImgPreview, setUserImgPreview] = useState();
   const [signatureImgPreview, setSignatureImgPreview] = useState();
 
-  const roleOptions = rollList.map((role) => ({
-    value: role.id,
-    label: role.roleName,
-    userFor: role.userFor,
-  }));
+  // Super Admin (role 1) is created by the IT team only: it is never offered here.
+  // When editing an existing super admin the role is shown but locked.
+  const isEditingSuperAdmin = Number(formData.roleId) === SUPER_ADMIN_ROLE_ID;
+  const roleOptions = rollList
+    .filter((role) => role.id !== SUPER_ADMIN_ROLE_ID || isEditingSuperAdmin)
+    .map((role) => ({
+      value: role.id,
+      label: role.roleName,
+      userFor: role.userFor,
+    }));
 
   const reportToOptions = reportTo.map((user) => ({
     value: user.id,
@@ -368,8 +374,12 @@ function AddEditUserModal({ user, onClose, onSuccess }) {
                     onChange={handleRoleChange}
                     options={roleOptions}
                     placeholder="Select Role"
-                    isClearable
+                    isClearable={!isEditingSuperAdmin}
+                    isDisabled={isEditingSuperAdmin}
                   />
+                  {isEditingSuperAdmin && (
+                    <span className="text-xs text-amber-700">Super Admin role is managed by the IT team.</span>
+                  )}
                   {errors?.roleId&&(
                     <span className="text-red-500">{errors?.roleId}</span>
                   )}

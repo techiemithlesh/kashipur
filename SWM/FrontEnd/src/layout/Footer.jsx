@@ -1,5 +1,3 @@
-import { FaGooglePlay } from "react-icons/fa";
-
 const Footer = ({ ulbData }) => {
   return (
     <footer className="bg-1 shadow-inner border-t border-border-color-light w-full text-main">
@@ -23,20 +21,6 @@ const Footer = ({ ulbData }) => {
               </a>
             ))}
           </div>
-        </div>
-
-        {/* CTA Section */}
-        <div className="flex md:flex-row flex-col justify-between items-center gap-6">
-          <p className="font-semibold text-lg md:text-left text-center">
-            📲 Download Our Mobile App for Quick Access to Services
-          </p>
-          <a
-            href="#"
-            className="flex items-center gap-3 bg-accent hover:bg-yellow-400 shadow-md px-6 py-3 rounded-full font-semibold text-black transition"
-          >
-            <FaGooglePlay className="text-2xl" />
-            <span>Get it on Google Play</span>
-          </a>
         </div>
 
         <hr className="border-t border-border-color-light" />

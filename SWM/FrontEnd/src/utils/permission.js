@@ -4,6 +4,8 @@ import { getUserDetails, mustChangePassword, UPDATE_PASSWORD_PATH } from "./auth
 export const DASHBOARD_MENU_URLS = ["/reporting/dashboard", "/dashboard"];
 export const GRIEVANCE_MENU_URLS = ["/grievance/manage"];
 export const PROFILE_PATH = "/user/profile";
+// Super Admin role (role_type_mstrs.id = 1) is created/assigned by the IT team only.
+export const SUPER_ADMIN_ROLE_ID = 1;
 export const DASHBOARD_PATH = "/dashboard";
 
 const normalize = (url) => `/${String(url || "").trim().toLowerCase().replace(/^\/+|\/+$/g, "")}`;

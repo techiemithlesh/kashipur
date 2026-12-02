@@ -7,6 +7,7 @@ import axios from "axios";
 import { roleApi } from "../../../api/endpoints";
 import { modalVariants } from "../../../utils/motionVariable";
 import toast from "react-hot-toast";
+import { SUPER_ADMIN_ROLE_ID } from "../../../utils/permission";
 
 export const RoleEditModal = ({ onClose, user }) => {
   const [data, setData] = useState([]);
@@ -73,6 +74,11 @@ export const RoleEditModal = ({ onClose, user }) => {
     fetchRoles();
   }, [token]);
 
+  // Super Admin (role 1) is managed by IT only: never offered here, and a
+  // super admin's roles cannot be changed from this screen.
+  const isSuperAdminUser = formData.roleId.some((role) => role.id === SUPER_ADMIN_ROLE_ID);
+  const assignableRoles = data.filter((item) => item.id !== SUPER_ADMIN_ROLE_ID);
+
   const handleChange = (e) => {
     const { value, checked } = e.target;
     const roleId = parseInt(value);
@@ -115,6 +121,7 @@ export const RoleEditModal = ({ onClose, user }) => {
         });
         onClose();
       } else {
+        toast.error(res.data.message || "Role could not be updated", { position: "top-right" });
         console.error("Update failed", res.data.errors);
       }
     } catch (error) {
@@ -176,15 +183,21 @@ export const RoleEditModal = ({ onClose, user }) => {
                 </div>
 
                 <button
-                  className="mb-4 px-4 py-2 btn btn-primary"
+                  className="mb-4 px-4 py-2 btn btn-primary disabled:cursor-not-allowed disabled:opacity-50"
                   onClick={handleFormSubmit}
+                  disabled={isSuperAdminUser}
                 >
                   Update
                 </button>
               </div>
 
+              {isSuperAdminUser ? (
+                <p className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                  This user is a <strong>Super Admin</strong>. Super Admin roles are managed by the IT team and cannot be changed here.
+                </p>
+              ) : (
               <div className="gap-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 my-4 max-h-72 overflow-y-auto">
-                {data.map((item) => (
+                {assignableRoles.map((item) => (
                   <div key={item.id} className="flex items-center">
                     <input
                       type="checkbox"
@@ -200,6 +213,7 @@ export const RoleEditModal = ({ onClose, user }) => {
                   </div>
                 ))}
               </div>
+              )}
             </div>
           </div>
         </motion.div>

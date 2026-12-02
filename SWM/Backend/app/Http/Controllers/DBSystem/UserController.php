@@ -143,10 +143,25 @@ class UserController extends Controller
     /**=============✍️ create new user ✍️================
      * Store a newly created resource in storage.
      */
+    /** Super Admin role (role_type_mstrs.id = 1) is created / assigned by the IT team only. */
+    private const SUPER_ADMIN_ROLE_ID = 1;
+
+    private function isActiveSuperAdmin($userId): bool
+    {
+        return $userId && $this->_modelUserRoleMap
+            ->where("user_id", $userId)
+            ->where("role_id", self::SUPER_ADMIN_ROLE_ID)
+            ->where("lock_status", false)
+            ->exists();
+    }
+
     public function store(AddUserRequest $request)
     {
         //
         try{
+            if((int)$request->roleId === self::SUPER_ADMIN_ROLE_ID){
+                throw new CustomException("Super Admin can only be created by the IT team");
+            }
             $user = Auth()->user();
             // if(!$user->can_switch_multi_ulb){
             //     $request->merge(["ulb_id",$user->ulb_id]);
@@ -176,6 +191,13 @@ class UserController extends Controller
     public function update(AddUserRequest $request){
         //
         try{
+            $isSuperAdmin = $this->isActiveSuperAdmin($request->id);
+            if(!$isSuperAdmin && (int)$request->roleId === self::SUPER_ADMIN_ROLE_ID){
+                throw new CustomException("Super Admin role can only be assigned by the IT team");
+            }
+            if($isSuperAdmin && (int)$request->roleId !== self::SUPER_ADMIN_ROLE_ID){
+                throw new CustomException("Super Admin role is managed by the IT team and cannot be changed here");
+            }
             $user = Auth()->user();
             // if(!$user->can_switch_multi_ulb){
             //     $request->merge(["ulb_id",$user->ulb_id]);
@@ -720,6 +742,15 @@ class UserController extends Controller
             $validated = Validator::make($request->all(),$rules);
             if($validated->fails()){
                 return validationError($validated);
+            }
+            if($this->isActiveSuperAdmin($request->userId)){
+                throw new CustomException("Super Admin roles are managed by the IT team and cannot be changed here");
+            }
+            $assignsSuperAdmin = collect($request->roleId)->contains(function($val){
+                return (int)($val["id"]??0) === self::SUPER_ADMIN_ROLE_ID && ($val["lockStatus"]??true);
+            });
+            if($assignsSuperAdmin){
+                throw new CustomException("Super Admin role can only be assigned by the IT team");
             }
             DB::beginTransaction();
             $roleMaps = collect($request->roleId)->unique()->filter(function($val) use($request){
