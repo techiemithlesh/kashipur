@@ -23,6 +23,8 @@ import SwmPaymentReceipt from "./modules/swm/pages/SwmPaymentReceipt";
 import SwmDemandReceipt from "./modules/swm/pages/SwmDemandReceipt";
 import Grievance from "./pages/Grievance";
 import GrievanceManagement from "./pages/GrievanceManagement";
+import UpdatePassword from "./pages/UpdatePassword";
+import { UPDATE_PASSWORD_PATH } from "./utils/auth";
 
 function App() {
   const [browserInfo, setBrowserInfo] = useState({
@@ -54,6 +56,7 @@ function App() {
             <Route path="/grievance" element={<Grievance />} />
             <Route path="/grievance/manage" element={<MenuPermissionRoute urls={GRIEVANCE_MENU_URLS}><GrievanceManagement /></MenuPermissionRoute>} />
             <Route path="/login" element={<Login />} />
+            <Route path={UPDATE_PASSWORD_PATH} element={<ProtectedRoute><UpdatePassword /></ProtectedRoute>} />
             <Route path="/user/*" element={<UserRoutes />} />
             <Route path="/settings/*" element={<SettingRoutes />} />
             <Route path="/accounts/*" element={<AccountsRoute />} />

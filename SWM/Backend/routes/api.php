@@ -12,6 +12,7 @@ use App\Http\Controllers\DBSystem\SocialAuthController;
 use App\Http\Controllers\DBSystem\SWMAssetsController;
 use App\Http\Controllers\DBSystem\UlbController;
 use App\Http\Controllers\DBSystem\UserController;
+use App\Http\Controllers\DBSystem\UserNotificationController;
 use App\Http\Controllers\DBSystem\WardController;
 use App\Http\Controllers\DBSystem\WorkflowController;
 use App\Http\Controllers\LogController;
@@ -59,6 +60,12 @@ Route::middleware(['auth:sanctum',"expireBearerToken","setUlb"])->group(function
         Route::post('assign', 'assign');
         Route::post('update-status', 'updateStatus');
         Route::post('history', 'history');
+    });
+
+    // In-app notifications (header bell icon)
+    Route::controller(UserNotificationController::class)->prefix('user-notifications')->group(function () {
+        Route::post('list', 'list');
+        Route::post('read', 'markRead');
     });
 
     Route::match(["get","post"],"switch/ulb",function(){

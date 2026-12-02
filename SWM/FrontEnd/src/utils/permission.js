@@ -1,4 +1,4 @@
-import { getUserDetails } from "./auth";
+import { getUserDetails, mustChangePassword, UPDATE_PASSWORD_PATH } from "./auth";
 
 // Menu URLs that grant the dashboard / grievance modules (must match web_menu_masters.url)
 export const DASHBOARD_MENU_URLS = ["/reporting/dashboard", "/dashboard"];
@@ -33,4 +33,7 @@ export const hasDashboardAccess = () => getMenuPermission(DASHBOARD_MENU_URLS).a
 export const getGrievancePermission = () => getMenuPermission(GRIEVANCE_MENU_URLS);
 
 /** Where a user should land after login. */
-export const getLandingPath = () => (hasDashboardAccess() ? DASHBOARD_PATH : PROFILE_PATH);
+export const getLandingPath = () => {
+  if (mustChangePassword()) return UPDATE_PASSWORD_PATH;
+  return hasDashboardAccess() ? DASHBOARD_PATH : PROFILE_PATH;
+};

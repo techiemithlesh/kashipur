@@ -40,7 +40,14 @@ class UserObserver
 
     public function updating(User $user): void
     {
-        
+        // Password expiry policy: a normal password change restarts the validity period
+        // and clears a forced change. The expiry job sets must_change_password itself,
+        // so it is left alone when that flag is part of the same save.
+        if ($user->isDirty('password') && !$user->isDirty('must_change_password')) {
+            $user->password_changed_at = now();
+            $user->must_change_password = false;
+        }
+
         $changes = $user->getDirty();
         if(in_array("",$changes)){
 

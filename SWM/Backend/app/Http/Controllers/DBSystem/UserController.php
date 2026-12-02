@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use App\Services\PasswordExpiryService;
 
 class UserController extends Controller
 {
@@ -54,6 +55,7 @@ class UserController extends Controller
 
     private $_menuController;    
     private $_mobileRoleArray;
+    
     public function __construct()
     {
         $this->_currentDateTime = Carbon::now();
@@ -455,6 +457,12 @@ class UserController extends Controller
             if(!(Hash::check($request->password, $user->password))){
                 throw new CustomException("Password Not Matched");
             }
+            // Password expiry: expired but not yet reset by the daily job -> force a change now.
+            $passwordExpiry = new PasswordExpiryService();
+            if(!$user->must_change_password && $passwordExpiry->isExpired($user)){
+                $user->must_change_password = true;
+                $user->save();
+            }
             $muser = $this->_modelUser->find($user->id);
 
             $maAllow = $muser->max_login_allow;
@@ -506,6 +514,8 @@ class UserController extends Controller
             $data["userDetails"]["roleDtls"]=$menuRoleDetails;
             $data['userDetails']['permittedMenu'] = $menus["permittedMenu"]??[];
             $data['userDetails']['menuTree'] = $menus["menuTree"]??[];
+            $data['userDetails']['passwordPolicy'] = $passwordExpiry->status($user);
+            $passwordExpiry->ensureReminder($user);
 
             $key = 'last_activity_' . $user->id."_".$tockenDtl->accessToken->id;
             Redis::set($key, $this->_currentDateTime);            // Caching 
@@ -585,6 +595,12 @@ class UserController extends Controller
             }
             if($muser->getTable()!="users"){
                 throw new CustomException("You can not change password");
+            }
+            if($request->newPassword === $request->oldPassword){
+                throw new CustomException("New password must be different from the current password");
+            }
+            if($request->newPassword === config("password_policy.default_password")){
+                throw new CustomException("You can not use the default password. Please choose a new password");
             }
             $muser->password = Hash::make($request->newPassword);
             $muser->update();

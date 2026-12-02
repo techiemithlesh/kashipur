@@ -1,4 +1,4 @@
-import { IoIosNotificationsOutline } from "react-icons/io";
+import NotificationBell from "../components/specific/NotificationBell";
 import { getToken, removeAuthToken } from "../utils/auth";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -111,7 +111,7 @@ const AdminHeader = ({ setIsSidebarOpen, isSidebarOpen, ulbData }) => {
 
       <div className="flex items-center">
         <span className="mr-4">
-          <IoIosNotificationsOutline size="30px" className="cursor-pointer" />
+          <NotificationBell onChangePassword={() => setIsChangePassModelOpen(true)} />
         </span>
         <span className="mr-4 cursor-pointer">
           <Dropdown>

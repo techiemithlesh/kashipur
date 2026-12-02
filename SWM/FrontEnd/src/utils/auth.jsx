@@ -46,6 +46,25 @@ export const getUserDetails = () => {
   return JSON.parse(localStorage.getItem("userDetails"));
 };
 
+/* ===== Password expiry policy ===== */
+export const UPDATE_PASSWORD_PATH = "/update-password";
+
+/** True when the logged-in staff user must set a new password before continuing. */
+export const mustChangePassword = () => {
+  const user = getUserDetails();
+  return !!(user?.passwordPolicy?.mustChangePassword || user?.mustChangePassword);
+};
+
+/** Marks the stored session as "must change password" (e.g. after a 403 from the API). */
+export const flagMustChangePassword = () => {
+  const user = getUserDetails();
+  if (!user) return;
+  localStorage.setItem(
+    "userDetails",
+    JSON.stringify({ ...user, mustChangePassword: true, passwordPolicy: { ...(user.passwordPolicy || {}), mustChangePassword: true } })
+  );
+};
+
 export const setWithExpiry = (key, value, ttlMinutes) => {
   const now = new Date();
   const ttlMilliseconds = ttlMinutes * 60 * 1000;

@@ -46,8 +46,37 @@ class ExpireBearerToken
 
             if (!$request->has('key') && !$request->input('heartbeat'))
                 Redis::set($this->_key, $this->_currentTime);            // Caching
+
+            $this->blockUntilPasswordChanged($request);
         }
         return $next($request);
+    }
+
+    /**
+     * Password expiry policy: a staff user whose password expired (or was reset to
+     * the default one) may only call the APIs needed to set a new password.
+     */
+    private function blockUntilPasswordChanged(Request $request): void
+    {
+        if ($this->_user->getTable() !== "users" || !$this->_user->must_change_password) {
+            return;
+        }
+        $allowed = [
+            "api/login-user-change-pass",
+            "api/logout",
+            "api/heartbeat",
+            "api/user-profile",
+            "api/user-notifications/*",
+        ];
+        if ($request->is(...$allowed)) {
+            return;
+        }
+        abort(response()->json([
+            'status' => false,
+            'mustChangePassword' => true,
+            'message' => 'Your password has expired. Please set a new password to continue.',
+            'data' => '',
+        ], 403));
     }
 
 
