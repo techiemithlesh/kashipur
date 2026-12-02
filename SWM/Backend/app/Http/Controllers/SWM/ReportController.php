@@ -1094,9 +1094,10 @@ class ReportController extends Controller
                     $where->where("app.consumer_no","ILIKE","%".$request->keyWord."%")
                     ->orWhere("app.holding_no","ILIKE","%".$request->keyWord."%")
                     ->orWhere("w.owner_name","ILIKE","%".$request->keyWord."%")
-                    ->orWhere("w.mobile_no","ILIKE","%".$request->keyWord."%");
+                    ->orWhere("w.mobile_no","ILIKE","%".$request->keyWord."%")
+                    ->orWhere("app.rf_id","ILIKE","%".$request->keyWord."%");
 
-                });                
+                });
             }
             if($request->wardId){
                 if(!is_array($request->wardId)){
@@ -1111,12 +1112,36 @@ class ReportController extends Controller
                     $data->whereNull("app.rf_id");
                 }
             }
-            $data->orderBy("app.id","ASC");
+            // Day-wise installation report: filter on RFID installation date
+            $installFrom = $request->installFromDate ? Carbon::parse($request->installFromDate)->format("Y-m-d") : null;
+            $installUpto = $request->installUptoDate ? Carbon::parse($request->installUptoDate)->format("Y-m-d") : null;
+            if($installFrom || $installUpto){
+                $data->whereNotNull("app.rf_id");
+                if($installFrom){
+                    $data->where("app.rf_id_install_date",">=",$installFrom);
+                }
+                if($installUpto){
+                    $data->where("app.rf_id_install_date","<=",$installUpto);
+                }
+            }
+            $dayWise = null;
+            if($installFrom || $installUpto){
+                $dayWise = (clone $data)->reorder()
+                    ->select(DB::raw("app.rf_id_install_date as install_date, COUNT(app.id) as total"))
+                    ->groupBy("app.rf_id_install_date")
+                    ->orderBy("app.rf_id_install_date","ASC")
+                    ->get();
+            }
+            $data->orderBy(($installFrom || $installUpto) ? "app.rf_id_install_date" : "app.id","ASC")->orderBy("app.id","ASC");
             if($request->all){
                 $data = $data->get();
-               return responseMsg(true,"data Fetched",camelCase(remove_null($data))); 
+               return responseMsg(true,"data Fetched",camelCase(remove_null($data)));
             }
             $list = paginator($data,$request);
+            if($dayWise !== null){
+                $list["dayWise"] = $dayWise;
+                $list["installedInRange"] = $dayWise->sum("total");
+            }
             return responseMsg(true,"data Fetched",camelCase(remove_null($list)));
         }catch (CustomException $e) {
             return responseMsg(false, $e->getMessage(), '');
