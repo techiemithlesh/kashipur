@@ -27,7 +27,10 @@ const AboutSWM = () => {
   ];
 
   return (
-    <Layout title="About Waste Management - Municipal Corporation">
+    <Layout
+      title="About Solid Waste Management"
+      description="How Kashipur Municipal Corporation collects, segregates and monitors household waste through door-to-door collection, RFID-tagged households and GPS-tracked vehicles."
+    >
       {/* 1. Hero Section */}
       <section className="relative bg-gray-900 text-white py-20 px-6 overflow-hidden">
         <div className="absolute inset-0 opacity-20">

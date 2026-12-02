@@ -91,7 +91,7 @@ const Login2 = () => {
   };
 
   return (
-    <Layout>
+    <Layout title="Staff Login">
       <div className="flex md:flex-row flex-col justify-center items-center bg-zinc-100 p-4 min-h-screen">
         <motion.div
           className="flex justify-center mb-8 md:mb-0 w-full md:w-1/3"

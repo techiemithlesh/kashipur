@@ -27,7 +27,10 @@ const TcInfo = () => {
   }, []); // ✅ Added empty dependency array to prevent infinite loops
 
   return (
-    <Layout title="Tax Collector Information - Municipal Services">
+    <Layout
+      title="Tax Collector Directory"
+      description="Find and contact the tax collector assigned to your ward in Kashipur for user charge payments and waste collection queries."
+    >
       <div className="bg-[#f8f9fa] min-h-screen py-10 px-4 md:px-12">
         
         {/* Header Section */}
@@ -36,7 +39,7 @@ const TcInfo = () => {
             Tax Collector Directory
           </h2>
           <p className="text-gray-600 max-w-2xl mx-auto">
-            Find and contact the assigned Tax Collector for your ward to assist with property tax and municipal queries.
+            Find and contact the assigned Tax Collector for your ward for user charge (tax) payments and waste collection queries.
           </p>
           <div className="h-1 w-24 bg-red-600 mx-auto mt-4 rounded-full"></div>
         </div>

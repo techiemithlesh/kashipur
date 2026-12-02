@@ -125,7 +125,7 @@ function MobiLogin() {
   };
 
   return (
-    <Layout>
+    <Layout title="Staff Login">
       <div className="relative flex flex-col md:flex-row items-center justify-center min-h-screen bg-zinc-100 p-4 overflow-hidden">
         {/* Background Image */}
         <img

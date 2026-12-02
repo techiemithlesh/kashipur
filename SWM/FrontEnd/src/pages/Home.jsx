@@ -75,7 +75,7 @@ const Home = () => {
   ];
 
   return (
-    <Layout title="Muncipal Services Ranchi - Home">
+    <Layout title="Home">
       <HomeSlider />
       {/* CARD CONTAINER */}
       <div className="py-10 px-4 md:px-8 bg-[#f8f9fa]">

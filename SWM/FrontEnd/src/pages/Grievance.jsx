@@ -51,7 +51,10 @@ export default function Grievance() {
     } finally { setBusy(false); }
   };
 
-  return <Layout title="Citizen Grievance | Municipal Services">
+  return <Layout
+    title="Citizen Grievance"
+    description="Register and track complaints about waste collection and user charge (tax) collection with Kashipur Municipal Corporation."
+  >
     <main className="mx-auto max-w-5xl px-4 py-10 md:px-8">
       <div className="mb-8 rounded-2xl bg-gradient-to-r from-emerald-800 to-teal-700 p-7 text-white md:p-10">
         <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-emerald-100">Citizen help desk</p>
