@@ -94,7 +94,6 @@ function VehicleTracker() {
   const [tcList, setTcList] = useState([]);
   const [consumerList, setConsumerList] = useState([]);
   const [selectedTc, setSelectedTc] = useState("");
-  const [consumerSelectionMode, setConsumerSelectionMode] = useState("single");
   const [selectedConsumerIds, setSelectedConsumerIds] = useState([]);
   const [consumerQuery, setConsumerQuery] = useState("");
   const [areaQuery, setAreaQuery] = useState("");
@@ -454,7 +453,6 @@ function VehicleTracker() {
       consumer.locality, consumer.address, consumer.ownerName, consumer.owner_name,
     ].some((value) => String(value || "").toLowerCase().includes(query)));
   }, [consumerList, consumerQuery]);
-  const isMulti = consumerSelectionMode === "multiple";
   const consumerOptions = filteredConsumerList.slice(0, 100).map(consumerOption);
   const selectedOptions = selectedConsumerIds.flatMap((id) => {
     const consumer = consumerList.find((item) => String(item.id) === id);
@@ -544,28 +542,33 @@ function VehicleTracker() {
         </label>
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Consumer destination <span className="normal-case tracking-normal text-slate-400">({selectedConsumerIds.length} selected)</span></span>
-            <div className="flex rounded-lg bg-slate-200/70 p-0.5">
-              <button type="button" className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${consumerSelectionMode === "single" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`} onClick={() => { setConsumerSelectionMode("single"); setSelectedConsumerIds((current) => current.slice(0, 1)); }}>Single</button>
-              <button type="button" className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${consumerSelectionMode === "multiple" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`} onClick={() => setConsumerSelectionMode("multiple")}>Multiple</button>
-            </div>
+            <label htmlFor="consumer-destination" className="text-xs font-semibold uppercase tracking-wide text-slate-500">Consumer destination {selectedConsumerIds.length > 0 && <span className="normal-case tracking-normal text-slate-400">({selectedConsumerIds.length} selected)</span>}</label>
+            {selectedConsumerIds.length > 0 && (
+              <button type="button" className="text-xs font-semibold text-slate-500 hover:text-slate-800" onClick={() => setSelectedConsumerIds([])}>Clear all</button>
+            )}
           </div>
           <Select
+            inputId="consumer-destination"
             aria-label="Consumer destination"
             className="text-sm"
-            isMulti={isMulti}
+            isMulti
+            isSearchable
             isClearable
-            closeMenuOnSelect={!isMulti}
+            closeMenuOnSelect={false}
             options={consumerOptions}
-            value={isMulti ? selectedOptions : selectedOptions[0] ?? null}
+            value={selectedOptions}
             onChange={(selection) => {
               const options = Array.isArray(selection) ? selection : selection ? [selection] : [];
               setSelectedConsumerIds(options.map((option) => option.value));
             }}
             inputValue={consumerQuery}
-            onInputChange={setConsumerQuery}
+            onInputChange={(value, { action }) => {
+              // Keep the search text after picking a consumer so several matches can be selected in a row.
+              if (action === "input-change") setConsumerQuery(value);
+              else if (action === "menu-close") setConsumerQuery("");
+            }}
             filterOption={null}
-            placeholder="Select or search for a consumer…"
+            placeholder="Search consumer no., holding no., street or locality…"
             noOptionsMessage={() => "No matching consumers"}
             screenReaderStatus={() =>
               filteredConsumerList.length > 100

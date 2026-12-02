@@ -59,7 +59,10 @@ function getSnapshotUrl(wsUrl) {
   }
 }
 
-export default function CameraTile({ camera }) {
+// No video frame within this time -> camera is treated as not broadcasting.
+const FIRST_FRAME_TIMEOUT_MS = 12000;
+
+export default function CameraTile({ camera, onUnavailable }) {
   const playerRef = useRef(null);
   const [time, setTime] = useState(() => new Date());
   const [running, setRunning] = useState(true);
@@ -75,6 +78,7 @@ export default function CameraTile({ camera }) {
     if (!running || !wsUrl) return undefined;
 
     let cancelled = false;
+    let frameTimer;
     const connect = async () => {
       try {
         setError("");
@@ -82,15 +86,22 @@ export default function CameraTile({ camera }) {
         if (cancelled || !playerRef.current) return;
         playerRef.current.mode = "webrtc,mse";
         playerRef.current.src = new URL(wsUrl);
+        frameTimer = window.setTimeout(() => {
+          const video = playerRef.current?.querySelector?.("video");
+          if (!cancelled && !(video && video.readyState >= 2)) onUnavailable?.();
+        }, FIRST_FRAME_TIMEOUT_MS);
       } catch (loadError) {
         console.error("Could not connect to the go2rtc player", loadError);
-        if (!cancelled) setError("Could not load the go2rtc player. Check the gateway URL and access settings.");
+        if (cancelled) return;
+        if (onUnavailable) onUnavailable();
+        else setError("Could not load the go2rtc player. Check the gateway URL and access settings.");
       }
     };
 
     connect();
     return () => {
       cancelled = true;
+      window.clearTimeout(frameTimer);
     };
   }, [wsUrl, running]);
 

@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FiVideo } from "react-icons/fi";
+import { FiRefreshCw, FiSettings, FiVideo, FiVideoOff } from "react-icons/fi";
 import CameraTile from "./CameraTile";
 import { swmCctvCameraAddApi, swmCctvCameraDeleteApi, swmCctvCameraEditApi, swmCctvCameraListApi } from "../../api/endpoints";
 import { getToken } from "../../utils/auth";
@@ -18,45 +18,113 @@ const inferType = (camera) => {
   return "viewer";
 };
 
-function CameraFeed({ camera }) {
+// Seconds to wait for the first frame before a camera is treated as not broadcasting.
+const STREAM_TIMEOUT_MS = 12000;
+
+/** Placeholder shown instead of a broken image / black player. */
+function CameraUnavailable({ variant = "offline", title, message, onRetry }) {
+  const Icon = variant === "unconfigured" ? FiSettings : FiVideoOff;
+  return (
+    <div className="flex h-[300px] flex-col items-center justify-center gap-2 bg-slate-950 px-6 text-center text-white" role="status">
+      <span className={`grid h-12 w-12 place-items-center rounded-2xl ${variant === "unconfigured" ? "bg-slate-800 text-slate-300" : "bg-rose-500/15 text-rose-300"}`}>
+        <Icon size={22} aria-hidden="true" />
+      </span>
+      <p className="text-sm font-semibold">{title}</p>
+      {message && <p className="max-w-sm text-xs leading-5 text-slate-400">{message}</p>}
+      {onRetry && (
+        <button type="button" onClick={onRetry} className="mt-1 inline-flex items-center gap-2 rounded-lg border border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:border-slate-400 hover:bg-white/5">
+          <FiRefreshCw aria-hidden="true" /> Retry
+        </button>
+      )}
+    </div>
+  );
+}
+
+const OFFLINE_MESSAGE = "The camera is not broadcasting right now or cannot be reached from this network. Check that the camera / phone is switched on and streaming.";
+
+function CameraFeed({ camera, onAvailabilityChange }) {
   const [status, setStatus] = useState("Connecting…");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const mediaRef = useRef(null);
   const streamUrl = camera.streamUrl;
   const type = inferType(camera);
 
-  useEffect(() => setStatus("Connecting…"), [camera.id, streamUrl]);
+  const retry = () => {
+    setFailed(false);
+    setStatus("Connecting…");
+    setAttempt((n) => n + 1);
+  };
 
-  if (["ip", "rtsp", "ffmpeg"].includes(type) && !streamUrl) {
-    return <div className="flex h-[300px] items-center justify-center bg-slate-950 p-6 text-center text-sm text-white">
-      Add a browser playback URL from your camera, NVR, or go2rtc gateway to view this IP camera. Use its HLS, WebRTC viewer, or MJPEG URL. The RTSP source and credentials stay encrypted on the server.
-    </div>;
+  useEffect(() => {
+    setFailed(false);
+    setStatus("Connecting…");
+  }, [camera.id, streamUrl]);
+
+  const notConfigured = !streamUrl;
+  useEffect(() => {
+    onAvailabilityChange?.(!notConfigured && !failed);
+  }, [notConfigured, failed, onAvailabilityChange]);
+
+  // No first frame within the timeout -> treat as not broadcasting.
+  useEffect(() => {
+    if (notConfigured || failed || !["mjpeg", "hls", "video"].includes(type)) return undefined;
+    const timer = window.setTimeout(() => {
+      const el = mediaRef.current;
+      const hasFrame = type === "mjpeg" ? el?.naturalWidth > 0 : el?.readyState >= 2;
+      if (!hasFrame) setFailed(true);
+    }, STREAM_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [type, streamUrl, attempt, notConfigured, failed]);
+
+  if (notConfigured) {
+    return (
+      <CameraUnavailable
+        variant="unconfigured"
+        title="Camera not configured"
+        message={["ip", "rtsp", "ffmpeg"].includes(type)
+          ? "Add a browser playback URL (go2rtc WebRTC, HLS, MJPEG or NVR viewer) for this camera to view it here."
+          : "No stream URL is set for this camera yet."}
+      />
+    );
   }
 
-  if (!streamUrl) {
-    return <div className="flex h-[300px] items-center justify-center bg-slate-950 p-6 text-center text-sm text-white">No stream URL is configured for this camera.</div>;
+  if (failed) {
+    return <CameraUnavailable title="Camera offline" message={OFFLINE_MESSAGE} onRetry={retry} />;
   }
 
   if (type === "webrtc") {
-    return <CameraTile camera={camera} />;
+    return <CameraTile key={attempt} camera={camera} onUnavailable={() => setFailed(true)} />;
   }
 
   if (type === "viewer") {
     return <div className="relative">
       <iframe
+        key={attempt}
         title={`CCTV ${camera.name}`}
         src={streamUrl}
         className="h-[300px] w-full border-0 bg-black"
         allow="autoplay; fullscreen; picture-in-picture"
         allowFullScreen
         onLoad={() => setStatus("Viewer page loaded")}
-        onError={() => setStatus("Viewer unavailable")}
+        onError={() => setFailed(true)}
       />
       <span className="absolute bottom-2 right-2 rounded bg-black/70 px-2 py-1 text-xs text-white">{status}</span>
     </div>;
   }
 
   if (type === "mjpeg") {
+    const src = `${streamUrl}${attempt ? `${streamUrl.includes("?") ? "&" : "?"}retry=${attempt}` : ""}`;
     return <div className="relative h-[300px] bg-black">
-      <img src={streamUrl} alt={`Live camera ${camera.name}`} className="h-full w-full object-contain" onLoad={() => setStatus("Image stream loaded")} onError={() => setStatus("Stream unavailable")} />
+      <img
+        key={attempt}
+        ref={mediaRef}
+        src={src}
+        alt={`Live camera ${camera.name}`}
+        className="h-full w-full object-contain"
+        onLoad={() => setStatus("Live")}
+        onError={() => setFailed(true)}
+      />
       <span className="absolute bottom-2 right-2 rounded bg-black/70 px-2 py-1 text-xs text-white">{status}</span>
     </div>;
   }
@@ -64,6 +132,8 @@ function CameraFeed({ camera }) {
   if (type === "hls" || type === "video") {
     return <div className="relative flex h-[300px] items-center justify-center bg-black">
       <video
+        key={attempt}
+        ref={mediaRef}
         src={streamUrl}
         className="h-full w-full object-contain"
         controls
@@ -71,14 +141,14 @@ function CameraFeed({ camera }) {
         muted
         playsInline
         onLoadedData={() => setStatus("Video playing")}
-        onError={() => setStatus(type === "hls" ? "HLS unsupported or stream unavailable" : "Video unavailable")}
+        onError={() => setFailed(true)}
       />
       {type === "hls" && <span className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-xs text-white">HLS works natively in Safari; use an NVR viewer or HLS.js gateway for browsers without native HLS.</span>}
       <span className="absolute right-2 top-2 rounded bg-black/70 px-2 py-1 text-xs text-white">{status}</span>
     </div>;
   }
 
-  return <div className="flex h-[300px] items-center justify-center bg-slate-950 p-6 text-center text-sm text-white">Unsupported stream type: {type}</div>;
+  return <CameraUnavailable variant="unconfigured" title="Unsupported stream type" message={`Stream type "${type}" cannot be played in the browser.`} />;
 }
 
 function RecordableCameraFeed({ camera }) {
@@ -88,6 +158,7 @@ function RecordableCameraFeed({ camera }) {
   const [recordingState, setRecordingState] = useState("idle");
   const [recordingMessage, setRecordingMessage] = useState("");
   const [recordingTime, setRecordingTime] = useState(null);
+  const [feedAvailable, setFeedAvailable] = useState(false);
 
   const stopRecording = () => {
     const recorder = recorderRef.current;
@@ -189,7 +260,7 @@ function RecordableCameraFeed({ camera }) {
   return (
     <>
       <div ref={feedRef} className="relative">
-        <CameraFeed camera={camera} />
+        <CameraFeed camera={camera} onAvailabilityChange={setFeedAvailable} />
         {isRecording && recordingTime && (
           <time
             dateTime={recordingTime.toISOString()}
@@ -199,7 +270,7 @@ function RecordableCameraFeed({ camera }) {
           </time>
         )}
       </div>
-      {camera.streamUrl && <div className="flex flex-wrap items-center gap-3 px-3 py-3 text-xs text-white">
+      {camera.streamUrl && (feedAvailable || isRecording) && <div className="flex flex-wrap items-center gap-3 px-3 py-3 text-xs text-white">
         <button
           type="button"
           disabled={recordingState === "starting"}
