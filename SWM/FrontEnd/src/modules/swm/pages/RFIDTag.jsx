@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import CommonTable from "../../../components/common/CommonTable";
 import axios from "axios";
 import { getWardListApi, swmRfidListApi } from "../../../api/endpoints";
-import { FaCalendarAlt, FaEye, FaFilter, FaTimes, FaUndo } from "react-icons/fa";
+import { FaCalendarAlt, FaEye, FaFilter, FaTimes, FaUndo, FaUserCheck } from "react-icons/fa";
 import Select from "react-select";
 
 function RFIDTag() {
@@ -32,11 +32,17 @@ function RFIDTag() {
     isRfIdMap: rawValue !== null ? JSON.parse(rawValue):null, // true / false / null
     installFromDate: searchParams.get("installFromDate") || "",
     installUptoDate: searchParams.get("installUptoDate") || "",
+    installBy: searchParams.get("installBy") ? searchParams.get("installBy").split(",").map(Number) : [],
   });
+  const [installerList, setInstallerList] = useState([]);
   const [dayWise, setDayWise] = useState(null);
   const [installedInRange, setInstalledInRange] = useState(0);
+  const [userWise, setUserWise] = useState([]);
+  const [installedTotal, setInstalledTotal] = useState(0);
 
   const hasDateFilter = !!(formData.installFromDate || formData.installUptoDate);
+  const hasInstallerFilter = formData.installBy.length > 0;
+  const showInstallSummary = hasDateFilter || hasInstallerFilter;
   const toInputDate = (d) => {
     const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
     return local.toISOString().slice(0, 10);
@@ -76,16 +82,25 @@ function RFIDTag() {
     setFormData((prev) => ({
       ...prev,
       isRfIdMap: value,
-      // "Not installed" has no installation date, so the date filter is cleared
-      ...(value === false ? { installFromDate: "", installUptoDate: "" } : {}),
+      // "Not installed" has no installation date or installer, so those filters are cleared
+      ...(value === false ? { installFromDate: "", installUptoDate: "", installBy: [] } : {}),
+    }));
+  };
+  const setInstallers = (ids) => {
+    setPage(1);
+    setFormData((prev) => ({
+      ...prev,
+      installBy: ids,
+      // only installed consumers have an installer
+      isRfIdMap: ids.length ? true : prev.isRfIdMap,
     }));
   };
   const activeFilterCount =
-    (wardId.length ? 1 : 0) + (formData.isRfIdMap !== null ? 1 : 0) + (hasDateFilter ? 1 : 0);
+    (wardId.length ? 1 : 0) + (formData.isRfIdMap !== null ? 1 : 0) + (hasDateFilter ? 1 : 0) + (hasInstallerFilter ? 1 : 0);
   const resetFilters = () => {
     setPage(1);
     setWardId([]);
-    setFormData({ isRfIdMap: null, installFromDate: "", installUptoDate: "" });
+    setFormData({ isRfIdMap: null, installFromDate: "", installUptoDate: "", installBy: [] });
   };
 
   // -----------------------------------------
@@ -129,6 +144,8 @@ function RFIDTag() {
           keyWord: search.trim() || null,
           wardId: wardId.length ? wardId : null,
           ...formData,
+          // "Installed by" options (field staff, roles 3/7/8) come with the first load of this report
+          withInstallers: installerList.length === 0,
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -139,6 +156,9 @@ function RFIDTag() {
       setTotalItem(list.total || 0);
       setDayWise(list.dayWise || null);
       setInstalledInRange(Number(list.installedInRange || 0));
+      setUserWise(list.userWise || []);
+      setInstalledTotal(Number(list.installedTotal || 0));
+      if (Array.isArray(list.installers)) setInstallerList(list.installers);
     } catch (err) {
       console.error("Error fetching RFID list:", err);
     } finally {
@@ -181,6 +201,15 @@ function RFIDTag() {
         label: w.wardNo,
       })),
     [wardList]
+  );
+  const installerOptions = useMemo(
+    () =>
+      installerList.map((u) => ({
+        value: Number(u.id),
+        label: u.roleName ? `${u.name} · ${u.roleName}` : u.name,
+        name: u.name,
+      })),
+    [installerList]
   );
 
   // -----------------------------------------
@@ -277,9 +306,9 @@ function RFIDTag() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {/* Ward */}
-          <div className="lg:col-span-4">
+          <div>
             <label className={fieldLabel} htmlFor="rfid-ward-filter">Ward</label>
             <Select
               inputId="rfid-ward-filter"
@@ -295,8 +324,24 @@ function RFIDTag() {
             />
           </div>
 
+          {/* Installed by (field staff only) */}
+          <div>
+            <label className={fieldLabel} htmlFor="rfid-installer-filter">Installed by</label>
+            <Select
+              inputId="rfid-installer-filter"
+              isMulti
+              isSearchable
+              options={installerOptions}
+              value={installerOptions.filter((opt) => formData.installBy.includes(opt.value))}
+              onChange={(selected) => setInstallers((selected || []).map((opt) => opt.value))}
+              placeholder="All staff"
+              noOptionsMessage={() => "No field staff found"}
+              styles={selectStyles}
+            />
+          </div>
+
           {/* RFID status */}
-          <div className="lg:col-span-3">
+          <div>
             <span className={fieldLabel} id="rfid-status-label">RFID status</span>
             <div role="group" aria-labelledby="rfid-status-label" className="grid h-[42px] grid-cols-3 rounded-lg border border-slate-300 bg-white p-1">
               {statusOptions.map((opt) => {
@@ -319,7 +364,7 @@ function RFIDTag() {
           </div>
 
           {/* Installation date */}
-          <div className="lg:col-span-5">
+          <div>
             <span className={fieldLabel} id="rfid-date-label">Installation date</span>
             <div
               role="group"
@@ -376,22 +421,86 @@ function RFIDTag() {
         </div>
       </section>
 
-      {/* Day-wise installation summary */}
-      {hasDateFilter && dayWise && (
-        <section className="flex flex-col gap-3 rounded-xl border border-emerald-100 bg-emerald-50/60 p-4 md:flex-row md:items-center" aria-label="Day-wise installation summary">
-          <div className="shrink-0 md:w-56">
-            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">RFID installed</p>
-            <p className="text-3xl font-bold tabular-nums text-slate-900">{installedInRange.toLocaleString("en-IN")}</p>
-            <p className="text-xs text-slate-600">
-              {formData.installFromDate && formData.installFromDate === formData.installUptoDate
-                ? `on ${formData.installFromDate}`
-                : `${formData.installFromDate || "start"} to ${formData.installUptoDate || "today"}`}
+      {/* Installation summary: total, user-wise and day-wise counts for the current filters */}
+      {formData.isRfIdMap !== false && (
+        <section className="rounded-xl border border-slate-200 bg-white p-4" aria-label="RFID installation summary">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <FaUserCheck className="text-emerald-700" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-slate-800">Installation summary</h3>
+            </div>
+            <p className="text-xs text-slate-500">
+              {!hasDateFilter
+                ? "All dates"
+                : formData.installFromDate && formData.installFromDate === formData.installUptoDate
+                ? `On ${formData.installFromDate}`
+                : `${formData.installFromDate || "Start"} to ${formData.installUptoDate || "today"}`}
+              {wardId.length > 0 && ` · ${wardId.length} ward${wardId.length === 1 ? "" : "s"}`}
             </p>
           </div>
-          {dayWise.length === 0 ? (
-            <p className="text-sm text-slate-600">No RFID installations in this period.</p>
-          ) : dayWise.length > 1 ? (
-            <div className="min-w-0 flex-1 md:border-l md:border-emerald-100 md:pl-4">
+
+          {installedTotal === 0 ? (
+            <p className="rounded-lg bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">No RFID installations for the selected filters.</p>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
+              {/* Total */}
+              <div className="rounded-lg bg-emerald-50/70 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">RFID installed</p>
+                <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{installedTotal.toLocaleString("en-IN")}</p>
+                <dl className="mt-3 space-y-1 text-xs text-slate-600">
+                  <div className="flex justify-between"><dt>Staff</dt><dd className="font-semibold tabular-nums text-slate-800">{userWise.filter((u) => u.userId).length}</dd></div>
+                  <div className="flex justify-between"><dt>Avg. per staff</dt><dd className="font-semibold tabular-nums text-slate-800">{(installedTotal / Math.max(1, userWise.filter((u) => u.userId).length)).toFixed(0)}</dd></div>
+                </dl>
+              </div>
+
+              {/* User-wise */}
+              <div className="min-w-0">
+                <p className="mb-2 text-xs font-medium text-slate-500">Installed by staff · click a name to show only their installations</p>
+                <ol className="max-h-56 space-y-1 overflow-y-auto pr-1">
+                  {userWise.map((u, index) => {
+                    const id = u.userId ? Number(u.userId) : null;
+                    const count = Number(u.total || 0);
+                    const maxCount = Math.max(...userWise.map((x) => Number(x.total || 0)), 1);
+                    const share = installedTotal ? (count / installedTotal) * 100 : 0;
+                    const active = id !== null && formData.installBy.includes(id);
+                    const name = id ? u.userName || `User #${id}` : "Not recorded";
+                    const rowContent = (
+                      <>
+                        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${index < 3 && id ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600"}`}>{index + 1}</span>
+                        <span className={`w-36 shrink-0 truncate text-left text-sm sm:w-44 ${id ? "font-medium text-slate-800" : "italic text-slate-500"}`} title={name}>{name}</span>
+                        <span className="h-2 min-w-[60px] flex-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+                          <span className="block h-full rounded-full bg-emerald-600" style={{ width: `${(count / maxCount) * 100}%` }} />
+                        </span>
+                        <span className="w-14 shrink-0 text-right text-sm font-bold tabular-nums text-slate-900">{count.toLocaleString("en-IN")}</span>
+                        <span className="w-12 shrink-0 text-right text-xs tabular-nums text-slate-500">{share.toFixed(1)}%</span>
+                      </>
+                    );
+                    return (
+                      <li key={id ?? "unknown"}>
+                        {id ? (
+                          <button
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setInstallers(active ? formData.installBy.filter((x) => x !== id) : [id])}
+                            title={active ? "Remove this staff filter" : `Show only installations by ${name}`}
+                            className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 transition ${active ? "bg-emerald-50 ring-1 ring-emerald-300" : "hover:bg-slate-50"}`}
+                          >
+                            {rowContent}
+                          </button>
+                        ) : (
+                          <div className="flex w-full items-center gap-3 px-2 py-1.5">{rowContent}</div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </div>
+          )}
+
+          {/* Day-wise (when a date range or staff filter is applied) */}
+          {showInstallSummary && dayWise && dayWise.length > 1 && (
+            <div className="mt-4 border-t border-slate-100 pt-3">
               <p className="mb-2 text-xs font-medium text-slate-500">Per day · click a day to see only that day</p>
               <div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto">
                 {dayWise.map((d) => (
@@ -399,7 +508,7 @@ function RFIDTag() {
                     key={d.installDate}
                     type="button"
                     onClick={() => applyRange(d.installDate, d.installDate)}
-                    className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-xs text-slate-700 shadow-sm ring-1 ring-emerald-100 hover:ring-emerald-400"
+                    className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-xs text-slate-700 shadow-sm ring-1 ring-slate-200 hover:ring-emerald-400"
                   >
                     <span>{d.installDate}</span>
                     <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-bold tabular-nums text-emerald-800">
@@ -409,7 +518,7 @@ function RFIDTag() {
                 ))}
               </div>
             </div>
-          ) : null}
+          )}
         </section>
       )}
     </div>

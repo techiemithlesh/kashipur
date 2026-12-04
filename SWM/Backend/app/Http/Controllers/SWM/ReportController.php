@@ -1084,6 +1084,28 @@ class ReportController extends Controller
         }
     }
 
+    /** Roles whose users install RFID tags (field staff). Super Admin (1) and Admin (2) are excluded. */
+    private const RFID_INSTALLER_ROLE_IDS = [3, 7, 8];
+
+    /** Active staff of the current ULB holding an RFID installer role - options for the "Installed by" filter. */
+    private function rfidInstallerOptions(){
+        $user = Auth::user();
+        $ulbId = app()->bound("CurrentUlbId") ? app("CurrentUlbId") : $user->ulb_id;
+        return User::select("users.id","users.name","role_type_mstrs.role_name")
+            ->join("user_role_maps",function($join){
+                $join->on("user_role_maps.user_id","users.id")
+                    ->where("user_role_maps.lock_status",false);
+            })
+            ->join("role_type_mstrs","role_type_mstrs.id","user_role_maps.role_id")
+            ->whereIn("user_role_maps.role_id",self::RFID_INSTALLER_ROLE_IDS)
+            ->where("users.lock_status",false)
+            ->where("users.ulb_id",$ulbId)
+            ->orderBy("users.name")
+            ->get()
+            ->unique("id")
+            ->values();
+    }
+
     public function consumerRFIDmaped(Request $request){
         try{
             $data = $this->consumerMetaDataList()
@@ -1124,23 +1146,47 @@ class ReportController extends Controller
                     $data->where("app.rf_id_install_date","<=",$installUpto);
                 }
             }
+            // Filter on the staff member who installed the RFID tag
+            $installBy = collect(is_array($request->installBy) ? $request->installBy : ($request->installBy ? [$request->installBy] : []))
+                ->filter(fn($id) => is_numeric($id))
+                ->map(fn($id) => (int) $id)
+                ->values()
+                ->toArray();
+            if(count($installBy)){
+                $data->whereNotNull("app.rf_id")->whereIn("app.rf_id_install_by",$installBy);
+            }
             $dayWise = null;
-            if($installFrom || $installUpto){
+            if($installFrom || $installUpto || count($installBy)){
                 $dayWise = (clone $data)->reorder()
                     ->select(DB::raw("app.rf_id_install_date as install_date, COUNT(app.id) as total"))
                     ->groupBy("app.rf_id_install_date")
                     ->orderBy("app.rf_id_install_date","ASC")
                     ->get();
             }
-            $data->orderBy(($installFrom || $installUpto) ? "app.rf_id_install_date" : "app.id","ASC")->orderBy("app.id","ASC");
+            $data->orderBy(($installFrom || $installUpto || count($installBy)) ? "app.rf_id_install_date" : "app.id","ASC")->orderBy("app.id","ASC");
             if($request->all){
                 $data = $data->get();
                return responseMsg(true,"data Fetched",camelCase(remove_null($data)));
             }
+            // User-wise installation count for the current filters (installed consumers only)
+            $userWise = collect();
+            if($request->isRfIdMap !== false){
+                $userWise = (clone $data)->reorder()
+                    ->whereNotNull("app.rf_id")
+                    ->select(DB::raw("app.rf_id_install_by as user_id, MAX(rf_id_install_users.name) as user_name, COUNT(app.id) as total"))
+                    ->groupBy("app.rf_id_install_by")
+                    ->orderByDesc("total")
+                    ->get();
+            }
             $list = paginator($data,$request);
+            $list["userWise"] = $userWise;
+            $list["installedTotal"] = $userWise->sum("total");
             if($dayWise !== null){
                 $list["dayWise"] = $dayWise;
                 $list["installedInRange"] = $dayWise->sum("total");
+            }
+            if($request->withInstallers){
+                $list["installers"] = $this->rfidInstallerOptions();
             }
             return responseMsg(true,"data Fetched",camelCase(remove_null($list)));
         }catch (CustomException $e) {
